@@ -146,11 +146,11 @@
     });
   }
 
-  function bridgeLogin(token, mfaCode) {
+  function bridgeLogin(token) {
     return directBridge("/channels", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: token, mfaCode: mfaCode || "" }),
+      body: JSON.stringify({ token: token }),
     }).then(function (result) {
       if (result.status !== 200 || !result.data.ok) {
         return {
@@ -160,12 +160,7 @@
       }
       return {
         status: 200,
-        data: {
-          ok: true,
-          token: result.data.token || token,
-          account: result.data.account,
-          groups: result.data.groups || [],
-        },
+        data: { ok: true, account: result.data.account, groups: result.data.groups || [] },
       };
     });
   }
@@ -600,23 +595,19 @@
     hide($("login-error"));
     $("login-btn").disabled = true;
     setText($("login-label"), "Connecting…");
-    var mfaCode = $("mfa-code") ? $("mfa-code").value.trim() : "";
     state.token = token;
     var request = BRIDGE
-      ? bridgeLogin(token, mfaCode)
+      ? bridgeLogin(token)
       : api("/api/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: token, mfaCode: mfaCode }),
+          body: JSON.stringify({ token: token }),
         });
     request
       .then(function (result) {
         if (result.status === 200 && result.data.ok) {
-          var savedToken = result.data.token || token;
-          localStorage.setItem(TOKEN_KEY, savedToken);
-          state.token = savedToken;
+          localStorage.setItem(TOKEN_KEY, token);
           $("token").value = "";
-          if ($("mfa-code")) $("mfa-code").value = "";
           if (result.data.groups) {
             state.groups = result.data.groups;
             signedIn(result.data.account);
@@ -635,7 +626,7 @@
       })
       .then(function () {
         $("login-btn").disabled = false;
-        setText($("login-label"), "Sign in as user");
+        setText($("login-label"), "Sign in as bot");
       });
   }
 
@@ -737,7 +728,7 @@
         }
 
         state.playerPaused = Boolean(status.paused);
-        setText($("player-state"), status.lastError ? "failed" : status.paused ? "paused" : status.starting ? "resolving…" : "playing");
+        setText($("player-state"), status.paused ? "paused" : status.starting ? "resolving…" : "playing");
         setText($("player-title"), status.label || $("player-title").textContent);
         setText($("player-cur"), formatTime(status.position));
         setText($("player-dur"), status.duration ? formatTime(status.duration) : "--:--");
